@@ -50,8 +50,8 @@ Nível 1: Consultas básicas, filtros e ordenação
 Mostre o ID da localização, endereço de rua e cidade das localizações cujo país (COUNTRY_ID) é US ou CA.
 
 SELECT LOCATION_ID, STREET_ADDRESS, CITY
-FROM LOCATIONS
-WHERE COUNTRY_ID IN ('US','CA')
+FROM HR.LOCATIONS
+WHERE COUNTRY_ID IN ('US','CA');
 
 ----------------------------------------------------------------
 
@@ -60,7 +60,7 @@ Nível 2: Junções (JOINs) e relacionamentos
 Exiba o primeiro nome de cada funcionário, seu ID de departamento e o nome do departamento (DEPARTMENT_NAME).
 
 SELECT E.FIRST_NAME, D.DEPARTMENT_ID, D.DEPARTMENT_NAME
-FROM HR.EMPLOYEES INNER JOIN HR.DEPARTMENTS D
+FROM HR.EMPLOYEES E INNER JOIN HR.DEPARTMENTS D
 ON E.DEPARTMENT_ID = D.DEPARTMENT_ID;
 
 ----------------------------------------------------------------
@@ -69,7 +69,9 @@ EXERCÍCIO 07 — Cargo e faixa salarial
 Nível 2: Junções (JOINs) e relacionamentos
 Liste o primeiro nome do funcionário, o título do cargo (JOB_TITLE) e os salários mínimo e máximo permitidos para o cargo.
 
--- Não respondido
+SELECT E.FIRST_NAME, J.JOB_TITLE, J.MIN_SALARY, J.MAX_SALARY
+FROM HR.EMPLOYEES E INNER JOIN HR.JOBS J
+ON E.JOB_ID = J.JOB_ID;
 
 ----------------------------------------------------------------
 
@@ -77,7 +79,11 @@ EXERCÍCIO 08 — Departamento e localização
 Nível 2: Junções (JOINs) e relacionamentos
 Mostre o sobrenome de cada funcionário, o nome do departamento, a cidade (CITY) e o estado (STATE_PROVINCE) onde o departamento está localizado.
 
--- Não respondido
+SELECT E.LAST_NAME, D.DEPARTMENT_NAME, L.CITY, L.STATE_PROVINCE
+FROM HR.EMPLOYEES E INNER JOIN HR.DEPARTMENTS D
+ON E.DEPARTMENT_ID = D.DEPARTMENT_ID
+INNER JOIN HR.LOCATIONS L
+ON D.LOCATION_ID = L.LOCATION_ID;
 
 ----------------------------------------------------------------
 
@@ -85,7 +91,9 @@ EXERCÍCIO 09 — Quem é o gerente?
 Nível 2: Junções (JOINs) e relacionamentos
 Liste o primeiro nome de cada funcionário e o primeiro nome do seu respectivo gerente. Nomeie as colunas como Funcionario e Gerente.
 
--- Não respondido
+SELECT E.FIRST_NAME AS FUNCIONARIO, G.FIRST_NAME AS GERENTE
+FROM HR.EMPLOYEES E INNER JOIN HR.EMPLOYEES G
+ON E.MANAGER_ID = G.EMPLOYEE_ID;
 
 ----------------------------------------------------------------
 
@@ -93,7 +101,10 @@ EXERCÍCIO 10 — Todos os departamentos
 Nível 2: Junções (JOINs) e relacionamentos
 Liste todos os departamentos e a quantidade de funcionários em cada um, incluindo os departamentos sem funcionários, com contagem 0.
 
--- Não respondido
+SELECT D.DEPARTMENT_NAME, COUNT(E.EMPLOYEE_ID) AS QTD_FUNCIONARIOS
+FROM HR.DEPARTMENTS D LEFT JOIN HR.EMPLOYEES E
+ON D.DEPARTMENT_ID = E.DEPARTMENT_ID
+GROUP BY D.DEPARTMENT_ID, D.DEPARTMENT_NAME;
 
 ----------------------------------------------------------------
 
@@ -101,7 +112,9 @@ EXERCÍCIO 11 — Resumo dos salários
 Nível 3: Agregações, agrupamentos e subconsultas
 Mostre o maior salário, o menor salário, a soma dos salários e a média salarial da empresa inteira.
 
--- Não respondido
+SELECT MAX(SALARY) AS MAIOR_SALARIO, MIN(SALARY) AS MENOR_SALARIO,
+       SUM(SALARY) AS SOMA_SALARIOS, AVG(SALARY) AS MEDIA_SALARIAL
+FROM HR.EMPLOYEES;
 
 ----------------------------------------------------------------
 
@@ -109,7 +122,11 @@ EXERCÍCIO 12 — Departamentos acima da média
 Nível 3: Agregações, agrupamentos e subconsultas
 Exiba o ID de cada departamento e sua média salarial, mas apenas para departamentos cuja média salarial seja maior que $6.000.
 
--- Não respondido
+SELECT DEPARTMENT_ID, AVG(SALARY) AS MEDIA_SALARIAL
+FROM HR.EMPLOYEES
+WHERE DEPARTMENT_ID IS NOT NULL
+GROUP BY DEPARTMENT_ID
+HAVING AVG(SALARY) > 6000;
 
 ----------------------------------------------------------------
 
@@ -117,7 +134,12 @@ EXERCÍCIO 13 — Maior folha por cargo
 Nível 3: Agregações, agrupamentos e subconsultas
 Descubra qual cargo (JOB_ID) possui o maior gasto total com salários (soma dos salários pagos aos funcionários do cargo).
 
--- Não respondido
+SELECT JOB_ID, SUM(SALARY) AS TOTAL_SALARIOS
+FROM HR.EMPLOYEES
+GROUP BY JOB_ID
+HAVING SUM(SALARY) = (SELECT MAX(SUM(SALARY))
+                      FROM HR.EMPLOYEES
+                      GROUP BY JOB_ID);
 
 ----------------------------------------------------------------
 
@@ -125,7 +147,9 @@ EXERCÍCIO 14 — Acima da média da empresa
 Nível 3: Agregações, agrupamentos e subconsultas
 Selecione o primeiro nome e o salário dos funcionários que ganham mais do que a média salarial da empresa inteira. Use subconsulta.
 
--- Não respondido
+SELECT FIRST_NAME, SALARY
+FROM HR.EMPLOYEES
+WHERE SALARY > (SELECT AVG(SALARY) FROM HR.EMPLOYEES);
 
 ----------------------------------------------------------------
 
@@ -133,7 +157,12 @@ EXERCÍCIO 15 — Colegas de Lex
 Nível 3: Agregações, agrupamentos e subconsultas
 Liste o primeiro nome e o ID do departamento dos funcionários que trabalham no mesmo departamento que um funcionário chamado Lex. Use subconsulta.
 
--- Não respondido
+SELECT FIRST_NAME, DEPARTMENT_ID
+FROM HR.EMPLOYEES
+WHERE DEPARTMENT_ID IN (SELECT DEPARTMENT_ID
+                        FROM HR.EMPLOYEES
+                        WHERE FIRST_NAME = 'Lex')
+  AND FIRST_NAME <> 'Lex';
 
 ----------------------------------------------------------------
 
@@ -141,7 +170,9 @@ EXERCÍCIO 16 — Simulação de aumento
 Nível 4: Desafios avançados
 Exiba o primeiro nome, salário atual e salário projetado com aumento de 15%, formatando os dois valores monetários com duas casas decimais.
 
--- Não respondido
+SELECT FIRST_NAME, TO_CHAR(SALARY, '99990.00') AS SALARIO_ATUAL,
+       TO_CHAR(SALARY * 1.15, '99990.00') AS SALARIO_PROJETADO
+FROM HR.EMPLOYEES;
 
 ----------------------------------------------------------------
 
@@ -149,7 +180,8 @@ EXERCÍCIO 17 — Tempo de casa
 Nível 4: Desafios avançados
 Mostre o primeiro nome de cada funcionário e quantos anos completos ele tem de empresa, contando desde HIRE_DATE até a data atual.
 
--- Não respondido
+SELECT FIRST_NAME, TRUNC(MONTHS_BETWEEN(SYSDATE, HIRE_DATE) / 12) AS ANOS_DE_EMPRESA
+FROM HR.EMPLOYEES;
 
 ----------------------------------------------------------------
 
@@ -157,7 +189,13 @@ EXERCÍCIO 18 — Classificação por salário
 Nível 4: Desafios avançados
 Mostre o primeiro nome, salário e classificação: JÚNIOR para salários menores que 5.000, PLENO de 5.000 a 10.000 (inclusive) e SÊNIOR acima de 10.000. Use CASE.
 
--- Não respondido
+SELECT FIRST_NAME, SALARY,
+       CASE
+         WHEN SALARY < 5000 THEN 'JÚNIOR'
+         WHEN SALARY <= 10000 THEN 'PLENO'
+         ELSE 'SÊNIOR'
+       END AS CLASSIFICACAO
+FROM HR.EMPLOYEES;
 
 ----------------------------------------------------------------
 
@@ -165,7 +203,9 @@ EXERCÍCIO 19 — Lista única de gerentes
 Nível 4: Desafios avançados
 Mostre o primeiro nome e o sobrenome de todos os gerentes da empresa, sem repetir nomes. Considere gerente quem aparece na coluna MANAGER_ID de algum funcionário.
 
--- Não respondido
+SELECT DISTINCT FIRST_NAME, LAST_NAME
+FROM HR.EMPLOYEES
+WHERE EMPLOYEE_ID IN (SELECT MANAGER_ID FROM HR.EMPLOYEES);
 
 ----------------------------------------------------------------
 
@@ -173,6 +213,10 @@ EXERCÍCIO 20 — Maior salário do departamento
 Nível 4: Desafios avançados
 Mostre o primeiro nome, salário e ID do departamento dos funcionários que recebem o maior salário dentro de seu próprio departamento.
 
--- Não respondido
+SELECT E.FIRST_NAME, E.SALARY, E.DEPARTMENT_ID
+FROM HR.EMPLOYEES E
+WHERE E.SALARY = (SELECT MAX(SALARY)
+                  FROM HR.EMPLOYEES
+                  WHERE DEPARTMENT_ID = E.DEPARTMENT_ID);
 
 ----------------------------------------------------------------
