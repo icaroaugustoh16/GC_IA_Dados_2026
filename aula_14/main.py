@@ -7,19 +7,16 @@ URL_FRUITYVICE = "https://www.fruityvice.com/api/fruit"
 app = FastAPI(title="API da Casa de Sucos 🍹")
 
 
-# Modelo: o que o cliente envia para cadastrar um suco
 class Suco(BaseModel):
     nome: str
     frutas: list[str] = Field(min_length=1, examples=[["banana", "strawberry"]])
     tem_gosto_de: str
 
 
-# Modelo do bônus: só as frutas mudam no PUT
 class AtualizacaoFrutas(BaseModel):
     frutas: list[str] = Field(min_length=1, examples=[["mango", "orange"]])
 
 
-# "Banco de dados" em memória (um dicionário)
 sucos = {}
 
 
@@ -35,7 +32,6 @@ def buscar_fruta(nome: str):
         raise HTTPException(status_code=502, detail=f"A API Fruityvice respondeu com status {resposta.status_code}.")
 
     dados = resposta.json()
-    # /fruit/all devolve uma lista, não uma fruta
     if not isinstance(dados, dict):
         raise HTTPException(status_code=404, detail=f"A fruta '{nome}' não foi encontrada. Use o nome em inglês (ex: banana, apple, mango).")
 
@@ -46,7 +42,6 @@ def buscar_fruta(nome: str):
     }
 
 
-# Os valores da Fruityvice são por 100 g, então cada fruta conta como 100 g
 def calcular_totais(frutas: list[str]):
     infos = [buscar_fruta(fruta) for fruta in frutas]
     total_calorias = sum(info["calorias"] for info in infos)
@@ -59,14 +54,11 @@ def inicio():
     return {"mensagem": "Bem-vindo à API da Casa de Sucos! Acesse /docs"}
 
 
-# GET - consultar uma fruta na Fruityvice
-# Ex: /frutas/banana
 @app.get("/frutas/{nome}")
 def consultar_fruta(nome: str):
     return buscar_fruta(nome)
 
 
-# POST - cadastrar um suco e calcular os valores nutricionais
 @app.post("/sucos", status_code=201)
 def cadastrar_suco(suco: Suco):
     total_calorias, total_acucar = calcular_totais(suco.frutas)
@@ -82,13 +74,11 @@ def cadastrar_suco(suco: Suco):
     return sucos[novo_id]
 
 
-# GET - listar todos os sucos cadastrados
 @app.get("/sucos")
 def listar_sucos():
     return list(sucos.values())
 
 
-# PUT (bônus) - trocar as frutas de um suco e recalcular
 @app.put("/sucos/{suco_id}")
 def atualizar_frutas(suco_id: int, atualizacao: AtualizacaoFrutas):
     if suco_id not in sucos:

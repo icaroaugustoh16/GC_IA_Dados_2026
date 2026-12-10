@@ -66,14 +66,6 @@ Depois abra o Swagger em http://127.0.0.1:8000/docs.
 
 Os sucos ficam guardados em memória, então somem quando o servidor reinicia.
 
-## Testes
-
-Teste automático que passa por todas as rotas (usa a Fruityvice de verdade, precisa de internet):
-
-```bash
-python test_main.py
-```
-
 ## Evidências dos testes no Swagger
 
 | Teste | Resultado |
