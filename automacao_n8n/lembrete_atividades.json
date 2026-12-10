@@ -1,0 +1,124 @@
+{
+  "name": "Lembrete diário de atividades do curso",
+  "nodes": [
+    {
+      "id": "a1",
+      "name": "Todo dia às 7h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a2",
+      "name": "Ler atividades",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "returnAll": true,
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "rQ6DEVWlw9Aj4vHF"
+        }
+      }
+    },
+    {
+      "id": "a3",
+      "name": "Filtrar prazos e montar e-mail",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const FUSO = 'America/Sao_Paulo';\nconst DIAS_DE_ANTECEDENCIA = 3;\n\nconst diaEmSaoPaulo = (data) => new Date(data).toLocaleDateString('en-CA', { timeZone: FUSO });\nconst hoje = diaEmSaoPaulo(new Date());\nconst diasAte = (prazo) => Math.round((Date.parse(diaEmSaoPaulo(prazo)) - Date.parse(hoje)) / 86400000);\n\nconst pendentes = $input.all()\n  .map((item) => item.json)\n  .filter((atividade) => !atividade.concluida)\n  .map((atividade) => ({ ...atividade, dias: diasAte(atividade.prazo) }))\n  .filter((atividade) => atividade.dias <= DIAS_DE_ANTECEDENCIA)\n  .sort((a, b) => a.dias - b.dias);\n\nif (pendentes.length === 0) {\n  return [];\n}\n\nconst formatarData = (prazo) => new Date(prazo).toLocaleDateString('pt-BR', { timeZone: FUSO });\nconst situacao = (dias) => {\n  if (dias < 0) return `Atrasada há ${-dias} dia${dias === -1 ? '' : 's'}`;\n  if (dias === 0) return 'Vence hoje';\n  return `Vence em ${dias} dia${dias === 1 ? '' : 's'}`;\n};\nconst cor = (dias) => (dias < 0 ? '#c0392b' : dias === 0 ? '#d35400' : '#b7950b');\n\nconst linhas = pendentes.map((atividade) => `\n  <tr>\n    <td style=\"padding:8px;border-bottom:1px solid #eee\">${atividade.titulo}</td>\n    <td style=\"padding:8px;border-bottom:1px solid #eee\">${formatarData(atividade.prazo)}</td>\n    <td style=\"padding:8px;border-bottom:1px solid #eee;color:${cor(atividade.dias)};font-weight:bold\">${situacao(atividade.dias)}</td>\n  </tr>`).join('');\n\nconst atrasadas = pendentes.filter((atividade) => atividade.dias < 0).length;\n\nconst html = `\n<div style=\"font-family:Arial,sans-serif;max-width:640px\">\n  <h2>📚 Atividades do curso pedindo atenção</h2>\n  <p>Bom dia! Você tem <b>${pendentes.length}</b> atividade(s) pendente(s), sendo <b>${atrasadas}</b> atrasada(s).</p>\n  <table style=\"border-collapse:collapse;width:100%\">\n    <tr style=\"background:#f4f4f4;text-align:left\">\n      <th style=\"padding:8px\">Atividade</th><th style=\"padding:8px\">Prazo</th><th style=\"padding:8px\">Situação</th>\n    </tr>${linhas}\n  </table>\n  <p style=\"color:#888;font-size:12px\">Para marcar uma atividade como entregue, abra a Data Table <b>atividades_curso</b> no n8n e marque <b>concluida</b>.</p>\n</div>`;\n\nreturn [{\n  json: {\n    assunto: `📚 ${pendentes.length} atividade(s) do curso pedindo atenção (${atrasadas} atrasada(s))`,\n    html,\n    total: pendentes.length,\n    atrasadas,\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "a4",
+      "name": "Enviar e-mail",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "fromEmail": "seu-email@gmail.com",
+        "toEmail": "seu-email@gmail.com",
+        "subject": "={{ $json.assunto }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "CZjJbyalvYQH0SbQ",
+          "name": "Gmail SMTP - Ícaro (lembrete atividades)"
+        }
+      },
+      "webhookId": "ea993696-621a-4525-b5cc-c9cd58db12f8"
+    }
+  ],
+  "connections": {
+    "Todo dia às 7h": {
+      "main": [
+        [
+          {
+            "node": "Ler atividades",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler atividades": {
+      "main": [
+        [
+          {
+            "node": "Filtrar prazos e montar e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar prazos e montar e-mail": {
+      "main": [
+        [
+          {
+            "node": "Enviar e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  }
+}
